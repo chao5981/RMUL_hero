@@ -1,0 +1,48 @@
+{
+    "configurations": [
+        {
+            "name": "Mac",
+            "includePath": [
+                "${default}",
+                "${workspaceFolder}/UniversalChassis_A/Core/Inc",
+                "${workspaceFolder}/UniversalChassis_A/Drivers/STM32F4xx_HAL_Driver/Inc",
+                "${workspaceFolder}/UniversalChassis_A/Drivers/CMSIS/Device/ST/STM32F4xx/Include",
+                "${workspaceFolder}/UniversalGimbal/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS",
+                "${workspaceFolder}/UniversalChassis_A/Middlewares/Third_Party/FreeRTOS/Source/include",
+                "${workspaceFolder}/UniversalChassis_A/Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F",
+                "${workspaceFolder}/UniversalChassis_A/Drivers/CMSIS/DSP/Include",
+                "${workspaceFolder}",
+                "${workspaceFolder}/UniversalChassis_A/ExHardware",
+                "${workspaceFolder}/UniversalChassis_A/UserLibrary",
+                "${workspaceFolder}/UniversalChassis_A/ExHardware/MPU6500",
+                "${workspaceFolder}/UniversalChassis_A/Drivers/CMSIS/Core/Include",
+                "${workspaceFolder}/UniversalChassis_A/Task",
+                "${workspaceFolder}/UniversalChassis/Core/Inc",
+                "${workspaceFolder}/UniversalChassis/Drivers/STM32F4xx_HAL_Driver/Inc",
+                "${workspaceFolder}/UniversalChassis/Drivers/CMSIS/Device/ST/STM32F4xx/Include",
+                "${workspaceFolder}/UniversalChassis/Middlewares/Third_Party/FreeRTOS/Source/include",
+                "${workspaceFolder}/UniversalChassis/Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F",
+                "${workspaceFolder}/UniversalChassis/Drivers/CMSIS/DSP/Include",
+                "${workspaceFolder}/UniversalChassis/Drivers/CMSIS/Core/Include",
+                "${workspaceFolder}/UniversalChassis/ExHardware",
+                "${workspaceFolder}/UniversalChassis/UserLibrary",
+                "${workspaceFolder}/UniversalChassis/ExHardware/BMI088",
+                "${workspaceFolder}/UniversalChassis/USB_DEVICE/App",
+                "${workspaceFolder}/UniversalChassis/Middlewares/ST/STM32_USB_Device_Library/Core/Inc",
+                "${workspaceFolder}/UniversalChassis/USB_DEVICE/Target",
+                "${workspaceFolder}/UniversalChassis/Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc",
+                "${workspaceFolder}/UniversalChassis/Task",
+                "${workspaceFolder}/UniversalChassis/UI"
+            ],
+            "defines": [],
+            "macFrameworkPath": [
+                "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks"
+            ],
+            "compilerPath": "/usr/bin/clang",
+            "cStandard": "c17",
+            "cppStandard": "c++17",
+            "intelliSenseMode": "macos-clang-arm64"
+        }
+    ],
+    "version": 4
+}
