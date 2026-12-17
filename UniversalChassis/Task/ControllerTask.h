@@ -20,6 +20,16 @@ typedef struct
     /* 状态 B 下发射机构 IMU 反馈是否已经有效并完成目标初始化 */
     int ViewReady;
 
+    /* 新构型（调试可看）：
+       进入失能瞬间锁存的大 pitch 编码器角度（度，已乘 BIG_PITCH_DM4310_DIR）。
+       状态 B 的大 pitch 保持目标 = 这个值（不是进入 B 时的当前角）。
+       流程：状态 A 用左摇杆把大 pitch 移到目标角 -> S2 中位失能（此处锁存）
+             -> S2 下位状态 B -> 大 pitch 保持到锁存角。
+       BigPitchDisableHoldValid：1=已经锁存过；0=上电后还没经历过失能切换
+       （此时进入 B 会退回“用进入 B 时的当前角”，并在 B 内补锁存一次）。 */
+    float ViewBigPitchDisableHold;
+    int ViewBigPitchDisableHoldValid;
+
     int isSpinMode;
     int isRapid;
     

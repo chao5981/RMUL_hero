@@ -85,29 +85,52 @@ void Gimbal_ControlInit(void)
     PID_InitParam.IntegralBand = 1000.0f;
     PID_Init(&Gimbal.YawSpeedPID, &PID_InitParam);
 
-    // pitch 位置环：输入角度(deg)，输出目标角速度(deg/s)
-    PID_InitParam.kP = PITCH_POS_KP;
-    PID_InitParam.kI = PITCH_POS_KI;
-    PID_InitParam.kD = PITCH_POS_KD;
+    /* ================= 大 pitch PID（独立参数：BIG_PITCH_*，见 RobotConfig.h） ================= */
+    // 大 pitch 位置环：输入角度(deg)，输出目标角速度(deg/s)
+    PID_InitParam.kP = BIG_PITCH_POS_KP;
+    PID_InitParam.kI = BIG_PITCH_POS_KI;
+    PID_InitParam.kD = BIG_PITCH_POS_KD;
     PID_InitParam.CircleResolution = 0.0f;
     PID_InitParam.MaxError = 180.0f;
-    PID_InitParam.MaxOutput = PITCH_POS_MAX_OUT;
+    PID_InitParam.MaxOutput = BIG_PITCH_POS_MAX_OUT;
     PID_InitParam.I_Max = 0.0f;
     PID_InitParam.DeadBand = 0.0f;
     PID_InitParam.IntegralBand = 0.0f;
     PID_Init(&Gimbal.BigPitchPosPID, &PID_InitParam);
-    PID_Init(&Gimbal.SmallPitchPosPID, &PID_InitParam);
 
-    // pitch 速度环：输入角速度(deg/s)，输出力矩(N·m)
-    PID_InitParam.kP = PITCH_SPEED_KP;
-    PID_InitParam.kI = PITCH_SPEED_KI;
-    PID_InitParam.kD = PITCH_SPEED_KD;
+    // 大 pitch 速度环：输入角速度(deg/s)，输出力矩(N·m)
+    PID_InitParam.kP = BIG_PITCH_SPEED_KP;
+    PID_InitParam.kI = BIG_PITCH_SPEED_KI;
+    PID_InitParam.kD = BIG_PITCH_SPEED_KD;
     PID_InitParam.MaxError = 1000.0f;
-    PID_InitParam.MaxOutput = PITCH_SPEED_MAX_OUT;
+    PID_InitParam.MaxOutput = BIG_PITCH_SPEED_MAX_OUT;
     PID_InitParam.I_Max = 0.0f;
     PID_InitParam.DeadBand = 0.0f;
     PID_InitParam.IntegralBand = 1000.0f;
     PID_Init(&Gimbal.BigPitchSpeedPID, &PID_InitParam);
+
+    /* ================= 小 pitch PID（独立参数：SMALL_PITCH_*，见 RobotConfig.h） ================= */
+    // 小 pitch 位置环：输入角度(deg)，输出目标角速度(deg/s)
+    PID_InitParam.kP = SMALL_PITCH_POS_KP;
+    PID_InitParam.kI = SMALL_PITCH_POS_KI;
+    PID_InitParam.kD = SMALL_PITCH_POS_KD;
+    PID_InitParam.CircleResolution = 0.0f;
+    PID_InitParam.MaxError = 180.0f;
+    PID_InitParam.MaxOutput = SMALL_PITCH_POS_MAX_OUT;
+    PID_InitParam.I_Max = 0.0f;
+    PID_InitParam.DeadBand = 0.0f;
+    PID_InitParam.IntegralBand = 0.0f;
+    PID_Init(&Gimbal.SmallPitchPosPID, &PID_InitParam);
+
+    // 小 pitch 速度环：输入角速度(deg/s)，输出力矩(N·m)
+    PID_InitParam.kP = SMALL_PITCH_SPEED_KP;
+    PID_InitParam.kI = SMALL_PITCH_SPEED_KI;
+    PID_InitParam.kD = SMALL_PITCH_SPEED_KD;
+    PID_InitParam.MaxError = 1000.0f;
+    PID_InitParam.MaxOutput = SMALL_PITCH_SPEED_MAX_OUT;
+    PID_InitParam.I_Max = 0.0f;
+    PID_InitParam.DeadBand = 0.0f;
+    PID_InitParam.IntegralBand = 1000.0f;
     PID_Init(&Gimbal.SmallPitchSpeedPID, &PID_InitParam);
 
     Gimbal.LastControlState = ROBOT_STATE_DISABLE;

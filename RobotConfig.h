@@ -169,7 +169,7 @@ enum RobotNumber
 
 // 云台控制 PID 参数（初始值，实机需整定）
 // yaw：位置环输出目标角速度(deg/s)，速度环输出 GM6020 电流指令
-#define YAW_POS_KP        2.0f
+#define YAW_POS_KP        0.0f
 #define YAW_POS_KI        0.0f
 #define YAW_POS_KD        0.0f
 #define YAW_POS_MAX_OUT   360.0f
@@ -177,15 +177,27 @@ enum RobotNumber
 #define YAW_SPEED_KI      0.0f
 #define YAW_SPEED_KD      0.0f
 #define YAW_SPEED_MAX_OUT 16000.0f
-// pitch（大/小，DM4310）：位置环输出目标角速度(deg/s)，速度环输出力矩(N·m)
-#define PITCH_POS_KP        2.0f
-#define PITCH_POS_KI        0.0f
-#define PITCH_POS_KD        0.0f
-#define PITCH_POS_MAX_OUT   180.0f
-#define PITCH_SPEED_KP      0.02f
-#define PITCH_SPEED_KI      0.0f
-#define PITCH_SPEED_KD      0.0f
-#define PITCH_SPEED_MAX_OUT 5.0f
+// 大 pitch（DM4310，控制整个脖子，负载较重）：位置环输出目标角速度(deg/s)，速度环输出力矩(N·m)
+// 注意：大/小 pitch 的 PID 参数各自独立，不要共用（两者惯量/负载不同），需分别整定
+// 当前位置环 kP 沿用文件里现有的 0（调试时清零状态），需要位置闭环时自行改成非 0
+#define BIG_PITCH_POS_KP        0.0f
+#define BIG_PITCH_POS_KI        0.0f
+#define BIG_PITCH_POS_KD        0.0f
+#define BIG_PITCH_POS_MAX_OUT   180.0f // 位置环输出上限，即目标角速度上限(deg/s)
+#define BIG_PITCH_SPEED_KP      0.02f
+#define BIG_PITCH_SPEED_KI      0.0f
+#define BIG_PITCH_SPEED_KD      0.0f
+#define BIG_PITCH_SPEED_MAX_OUT 5.0f   // 速度环输出上限，实际还会被 DM4310_MIT_MAX_TORQUE 限幅
+
+// 小 pitch（DM4310，微调发射机构，负载较轻）：仅控制小 pitch，参数独立于 BIG_PITCH_*
+#define SMALL_PITCH_POS_KP        0.0f
+#define SMALL_PITCH_POS_KI        0.0f
+#define SMALL_PITCH_POS_KD        0.0f
+#define SMALL_PITCH_POS_MAX_OUT   180.0f
+#define SMALL_PITCH_SPEED_KP      0.015f
+#define SMALL_PITCH_SPEED_KI      0.0f
+#define SMALL_PITCH_SPEED_KD      0.0f
+#define SMALL_PITCH_SPEED_MAX_OUT 5.0f
 
 // ===== 新增上下板 CAN 报文（原有 0x010~0x045 报文保持不动） =====
 // 底盘板 -> 发射机构板：整车状态通知

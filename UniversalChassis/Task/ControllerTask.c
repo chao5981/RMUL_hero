@@ -8,6 +8,11 @@
  *              状态A：遥控控制底盘、yaw、大pitch；小pitch保持；禁止拨弹。
  *              状态B：宏关=小电脑键鼠控制（yaw/小pitch由NUC指令）；宏开=遥控器控制。
  *              左上方俯仰拨轮（CH4，原小陀螺）动作一次 -> 继电器锁存吸合。
+ *              新规（调试相关）：
+ *                1) 进入失能（S2 中位/遥控掉线）瞬间锁存大 pitch 编码器角度，
+ *                   状态 B 的大 pitch 保持到该角度（见 ViewBigPitchDisableHold）。
+ *                2) 状态 A / B 均禁止小陀螺（isSpinMode 恒为 RESET）。
+ *              摇杆：左摇杆横=CH2 yaw、纵=CH3 pitch；右摇杆=底盘平移(CH0/CH1)。
  */
 
 #include "header.h"
@@ -27,6 +32,34 @@ uint8_t Controller_IsNormalControlEnabled(void)
     return (uint8_t)((Controller.isEnable == SET) &&
                      (Controller.RobotState != ROBOT_STATE_DISABLE) &&
                      (relevantErrors == 0U));
+}
+
+/// @brief 读取大 pitch 编码器角度（度，已按 BIG_PITCH_DM4310_DIR 修正方向）
+/// @note  与 Gimbal.c 里 Gimbal.BigPitchEncDeg 的算法一致，调试时可对照两者
+static float Controller_GetBigPitchEncoderDeg(void)
+{
+    return RAD2DEG(Gimbal.MotorBigPitch.MIT_Data.RealPosRad) * BIG_PITCH_DM4310_DIR;
+}
+
+/// @brief 大 pitch 编码器反馈是否在线（最近收到过 DM4310 反馈）
+/// @note  锁存“失能位置”前先判断，避免上电还没收到反馈时把 0 当成角度锁存
+static int Controller_BigPitchFeedbackValid(void)
+{
+    uint32_t now = HAL_GetTick();
+    return (Gimbal.MotorBigPitch.LastOnlineTick != 0) &&
+           ((now - Gimbal.MotorBigPitch.LastOnlineTick) <= MOTOR_FEEDBACK_TIMEOUT_MS);
+}
+
+/// @brief 锁存“失能位置”：把当前大 pitch 编码器角度记录下来
+/// @return 1=本次锁存成功；0=反馈不在线，未锁存
+static int Controller_LatchBigPitchDisableHold(void)
+{
+    if (!Controller_BigPitchFeedbackValid())
+        return 0;
+
+    Controller.ViewBigPitchDisableHold = Controller_GetBigPitchEncoderDeg();
+    Controller.ViewBigPitchDisableHoldValid = 1;
+    return 1;
 }
 
 static void Controller_UpdatePadMovement(void)
@@ -125,11 +158,10 @@ static void Controller_UpdateMouseKeyboard(void)
     Controller.Move.FB.Set.Raw = MoveFB;
     Controller.Move.LR.Set.Raw = MoveLR;
 
-    KeyState_t CtrlState = Key_Update(&Keyboard.Ctrl);
-    if (CtrlState == KEY_PRESSED)
-        Controller.isSpinMode = SET;
-    else if (CtrlState == KEY_LONG_PRESS)
-        Controller.isSpinMode = RESET;
+    /* 状态 B 禁止小陀螺（用户确认）：键盘 Ctrl 不再切换底盘自转。
+       如需恢复：在这里重新根据 Keyboard.Ctrl 置位/复位 isSpinMode，
+       恢复 ChassisTask.c 里被注释掉的小陀螺分支，并删除主循环里的统一强制复位。 */
+    Controller.isSpinMode = RESET;
 
     if (Key_Update(&Keyboard.Z) == KEY_LONG_PRESS)
         Controller.isHurtFeedbackOn = !Controller.isHurtFeedbackOn;
@@ -182,10 +214,10 @@ static void Controller_LatchView(int state)
 {
     if (state == ROBOT_STATE_A)
     {
-        /* 状态 A：yaw / 大 pitch 编码器反馈 */
+        /* 状态 A：yaw / 大 pitch 编码器反馈。
+           进入 A 时把大 pitch 摇杆中心锁在当前角，之后左摇杆纵向在中心 ±范围 内控制。 */
         Controller.View.Yaw = Motor_GetPositionDegree(&Gimbal.MotorYaw);
-        Controller.View.BigPitch =
-            RAD2DEG(Gimbal.MotorBigPitch.MIT_Data.RealPosRad) * BIG_PITCH_DM4310_DIR;
+        Controller.View.BigPitch = Controller_GetBigPitchEncoderDeg();
         Controller.View.BigPitchCenter = Controller.View.BigPitch;
         Controller.View.SmallPitch =
             RAD2DEG(Gimbal.MotorSmallPitch.MIT_Data.RealPosRad) * SMALL_PITCH_DM4310_DIR;
@@ -194,11 +226,22 @@ static void Controller_LatchView(int state)
     }
     else if (state == ROBOT_STATE_B)
     {
-        /* 状态 B：大 pitch 保持编码器位置；yaw/小 pitch 等发射机构 IMU 有效后初始化 */
-        Controller.View.BigPitch =
-            RAD2DEG(Gimbal.MotorBigPitch.MIT_Data.RealPosRad) * BIG_PITCH_DM4310_DIR;
+        /* 状态 B 的大 pitch 保持目标 = 进入失能时锁存的位置，不是进入 B 时的当前角。
+           调试看：Controller.View.BigPitch 应等于 Controller.ViewBigPitchDisableHold。
+           上电后若没经历过失能（Valid=0），退回用当前角并补锁存一次。 */
+        if (Controller.ViewBigPitchDisableHoldValid)
+        {
+            Controller.View.BigPitch = Controller.ViewBigPitchDisableHold;
+        }
+        else
+        {
+            Controller.View.BigPitch = Controller_GetBigPitchEncoderDeg();
+            Controller.ViewBigPitchDisableHold = Controller.View.BigPitch;
+            Controller.ViewBigPitchDisableHoldValid = 1;
+        }
         Controller.View.BigPitchCenter = Controller.View.BigPitch;
 
+        /* yaw / 小 pitch 等发射机构 IMU 有效后再初始化 */
         uint32_t now = HAL_GetTick();
         if (Gimbal.LastShooterImuTick != 0 &&
             (now - Gimbal.LastShooterImuTick) <= GIMBAL_IMU_TIMEOUT_MS)
@@ -218,6 +261,10 @@ static void Controller_LatchView(int state)
     }
     else
     {
+        /* 进入失能（S2 中位 / 遥控掉线）：锁存此刻大 pitch 的编码器角度 = “失能位置”。
+           注意控制顺序：随后 Gimbal_ControlUpdate 会给 DM4310 发 Disable（不保持力矩），
+           所以这里锁存的就是失能瞬间的位置；之后进入状态 B 时大 pitch 保持到该角度。 */
+        Controller_LatchBigPitchDisableHold();
         Controller.ViewReady = 0;
     }
 
@@ -237,6 +284,9 @@ void ControllerTask(void const *argument)
     Controller.isEnable = RESET;
     Controller.RobotState = ROBOT_STATE_DISABLE;
     Controller.ViewReady = 0;
+    /* 大 pitch “失能位置”锁存：上电清零，等第一次进入失能（或上电就在失能且反馈上线）时锁存 */
+    Controller.ViewBigPitchDisableHold = 0.0f;
+    Controller.ViewBigPitchDisableHoldValid = 0;
     Controller.isSpinMode = RESET;
     Controller.isRapid = RESET;
     Controller.isHurtFeedbackOn = SET;
@@ -321,6 +371,12 @@ void ControllerTask(void const *argument)
             Controller.View.YawRateFF = 0;
             Controller.View.PitchRateFF = 0;
             RC_Vision.EnableKeyBoardCtrl = 0;
+
+            /* 上电后一直处于失能（状态没变过、LatchView 没被调用）时，
+               等大 pitch 反馈上线后锁存一次作为“失能位置”。
+               已经有锁存值就不再更新，确保记录的是“进入失能瞬间”的角度。 */
+            if (!Controller.ViewBigPitchDisableHoldValid)
+                Controller_LatchBigPitchDisableHold();
         }
         else if (newState == ROBOT_STATE_A ||
                  (newState == ROBOT_STATE_B && DEBUG_STATE_B_MANUAL_CTRL))
@@ -341,6 +397,10 @@ void ControllerTask(void const *argument)
             if (Controller.ViewReady)
                 Controller_UpdateNucTargets();
         }
+
+        /* 新规：状态 A / 状态 B 均禁止小陀螺自转，这里统一强制复位，
+           避免任何状态源残留置位（调试时 Keil Watch 看 Controller.isSpinMode 应恒为 0）。 */
+        Controller.isSpinMode = RESET;
 
         /* 打滑抑制依赖发射机构板回传的 FusionINS 速度（0x041）。
            状态 A 发射机构板不在/未供电，不能在速度=0 时把底盘限制到 ±1m/s，

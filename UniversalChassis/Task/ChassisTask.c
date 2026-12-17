@@ -141,12 +141,16 @@ void ChassisTask(void const *argument)
         // 云台坐标系转换为底盘坐标系
         FB = Controller.Move.FB.Set.Ramped * ChassisGimbalAngleCos + Controller.Move.LR.Set.Ramped * ChassisGimbalAngleSin;
         LR = Controller.Move.FB.Set.Ramped * -ChassisGimbalAngleSin + Controller.Move.LR.Set.Ramped * ChassisGimbalAngleCos;
-        // 底盘跟随环：状态 A 下 yaw 反馈来自编码器（相对底盘），不再做跟随自转
+        /* 底盘旋转（CCW_CW）来源。新规：状态 A / 状态 B 均禁止小陀螺自转。
+           - 状态 A：yaw 反馈用编码器（相对底盘），跟随或自转都会和 yaw 闭环打架 -> 不做旋转（CCW_CW=0）。
+           - 状态 B：yaw 反馈用发射机构 IMU（绝对角），保留正常跟随环；小陀螺自转已禁用。
+             调试：状态 B 下键盘 Ctrl 不再生效，Controller.isSpinMode 恒为 0。
+           （失能状态已在前面的 !Controller_IsNormalControlEnabled() 分支 return） */
         if (Controller.RobotState == ROBOT_STATE_A)
         {
             CCW_CW = 0;
         }
-        else if (Controller.isSpinMode == RESET)
+        else /* ROBOT_STATE_B：只做正常跟随，禁止小陀螺 */
         {
             // 掉轮检测
             float Wheel_Set = Chassis_MotorDetect();
@@ -177,17 +181,17 @@ void ChassisTask(void const *argument)
             Chassis_FollowPID_Calc(&Chassis.FollowPID, MotorYawPosDegree, YawInitPosDegree + Wheel_Set + Chassis.HurtFeedbackAngle);
             CCW_CW = Chassis.FollowPID.Output;
         }
-        else
-        {
-            float time_sec = NowTick / 1000.f;
-            if (PowerControl.Cap->Rx.capEnergy > 20)
-                CCW_CW = CHASSIS_SPIN_SPEED * (1.6f + 0.2f * sinf(5.0f * time_sec));
-                //CCW_CW = CHASSIS_SPIN_SPEED * (1.2 + 0.4f * arm_sin_f32(4.0f * time_sec));
-                //CCW_CW = CHASSIS_SPIN_SPEED * 1.6f;
-            else
-                CCW_CW = CHASSIS_SPIN_SPEED;
-            //CCW_CW = (RC_VTM.Pad.CH4 - 1024) * (CHASSIS_SPIN_SPEED / 660.f) + CHASSIS_SPIN_SPEED;
-        }
+        /* 原小陀螺分支（Controller.isSpinMode==SET 时按 CHASSIS_SPIN_SPEED 自转）已停用：
+           else
+           {
+               float time_sec = NowTick / 1000.f;
+               if (PowerControl.Cap->Rx.capEnergy > 20)
+                   CCW_CW = CHASSIS_SPIN_SPEED * (1.6f + 0.2f * sinf(5.0f * time_sec));
+               else
+                   CCW_CW = CHASSIS_SPIN_SPEED;
+           }
+           如需恢复：恢复 ControllerTask.c 中键盘 Ctrl 对 isSpinMode 的置位，
+           并删除其主循环里的统一强制复位（Controller.isSpinMode = RESET）。 */
 
         Chassis.Move.FB.Set = FB / (2 * PI * WHEEL_RADIUS) * Chassis.Wheel->Motor.GearRatio * 60.f;
         Chassis.Move.LR.Set = LR / (2 * PI * WHEEL_RADIUS) * Chassis.Wheel->Motor.GearRatio * 60.f;
@@ -215,8 +219,8 @@ void ChassisTask(void const *argument)
         //        Chassis_PowerLimitControl();
 
         // Chassis.Wheel[WHEEL_FL].Motor.Current.Set = 0;麦轮脱机检测调试
-        Chassis_RealPoewerCalculate();
-        Chassis_PowerControl();
+        // Chassis_RealPoewerCalculate();
+        // Chassis_PowerControl();
         Chassis_MotorOutput();
     }
 }
