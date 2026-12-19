@@ -150,10 +150,10 @@ enum RobotNumber
 // TODO：按达妙上位机中设置的 CAN ID / Master ID 修改
 // RxID = 反馈报文 ID（Master ID），TxID = 控制报文 ID（CAN ID）
 // 注意：Master ID 不能选 0x010~0x07F 之间，会与上下板报文冲突（原占位 0x011/0x012 已与旧报文冲突）
-#define BIG_PITCH_DM4310_RX_ID    0x003
-#define BIG_PITCH_DM4310_TX_ID    0x001
-#define SMALL_PITCH_DM4310_RX_ID  0x004
-#define SMALL_PITCH_DM4310_TX_ID  0x002
+#define BIG_PITCH_DM4310_RX_ID    0x0
+#define BIG_PITCH_DM4310_TX_ID    0x0
+#define SMALL_PITCH_DM4310_RX_ID  0x1
+#define SMALL_PITCH_DM4310_TX_ID  0x1
 #define BIG_PITCH_DM4310_DIR      (1.0f) // 反馈方向；电机安装方向相反时改为 -1
 #define SMALL_PITCH_DM4310_DIR    (1.0f)
 #define DM4310_MIT_KP             0.0f // 外部 PID 输出力矩，电机内部 MIT 的 kp/kd 置 0
@@ -176,7 +176,7 @@ enum RobotNumber
 #define YAW_POS_KI        0.0f
 #define YAW_POS_KD        0.0f
 #define YAW_POS_MAX_OUT   360.0f
-#define YAW_SPEED_KP      30.0f
+#define YAW_SPEED_KP      0.0f
 #define YAW_SPEED_KI      0.0f
 #define YAW_SPEED_KD      0.0f
 #define YAW_SPEED_MAX_OUT 16000.0f

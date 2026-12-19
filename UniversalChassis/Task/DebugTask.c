@@ -27,10 +27,7 @@ void DebugTask(void const *argument)
         
         
         
-        DebugData.Value[0] = Gimbal.MotorYaw.Current.Real; 
-        DebugData.Value[1] = 0;
-        DebugData.Value[2] = 0;
-        DebugData.Value[3] = 0;
+
 
         
         //DebugData.Value[4] = (float)Controller.isSpinMode;                                               

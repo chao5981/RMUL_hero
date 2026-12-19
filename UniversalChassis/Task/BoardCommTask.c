@@ -39,32 +39,39 @@ void BoardCommTask(void const* argument)
 
         TxMail = (BoardCommCanMail_t *)MailEvent.value.p;
 
-        CAN_TxHeaderTypeDef TxMessage = {0};
-        TxMessage.StdId = TxMail->ID;
-        TxMessage.DLC = TxMail->DLC;
-
-        uint8_t Retry = 2;
-        while (HAL_CAN_GetTxMailboxesFreeLevel(&hcan2) == 0 && Retry-- > 0)
+        /* 新构型：CAN2 同时挂大/小 pitch 的 DM4310 与发射机构板。
+           只有状态 B（已装发射机构）才向发射机构板发板间报文；
+           状态 A / 失能时不发送，避免占用 CAN2 发送邮箱和总线。
+           DM4310 的控制帧由 DM4310.c 直接发送，不经过本队列。 */
+        if (Controller.RobotState == ROBOT_STATE_B)
         {
-            osDelay(1);
-        }
+            CAN_TxHeaderTypeDef TxMessage = {0};
+            TxMessage.StdId = TxMail->ID;
+            TxMessage.DLC = TxMail->DLC;
 
-        if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan2) > 0)
-        {
-            uint32_t Mailbox;
-            HAL_StatusTypeDef Status =
-                HAL_CAN_AddTxMessage(&hcan2, &TxMessage, TxMail->Data, &Mailbox);
-
-            if (Status != HAL_OK)
+            uint8_t Retry = 2;
+            while (HAL_CAN_GetTxMailboxesFreeLevel(&hcan2) == 0 && Retry-- > 0)
             {
-                BoardCommCanTxErrorCount++;
+                osDelay(1);
+            }
+
+            if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan2) > 0)
+            {
+                uint32_t Mailbox;
+                HAL_StatusTypeDef Status =
+                    HAL_CAN_AddTxMessage(&hcan2, &TxMessage, TxMail->Data, &Mailbox);
+
+                if (Status != HAL_OK)
+                {
+                    BoardCommCanTxErrorCount++;
+                    BoardCommLastCanError = HAL_CAN_GetError(&hcan2);
+                }
+            }
+            else
+            {
+                BoardCommCanBusyDropCount++;
                 BoardCommLastCanError = HAL_CAN_GetError(&hcan2);
             }
-        }
-        else
-        {
-            BoardCommCanBusyDropCount++;
-            BoardCommLastCanError = HAL_CAN_GetError(&hcan2);
         }
 
         osMailFree(BoardCommTxMailQueue, TxMail);

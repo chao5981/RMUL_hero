@@ -850,10 +850,9 @@ ARM Macro Assembler    Page 14
 
 
 tup_stm32f407xx.o -I../Core/Inc -I../Middlewares/ST/ARM/DSP/Inc -I.\RTE\_Univer
-salGimbal -I"D:\keil 5.36\Arm\Packs\ARM\CMSIS\5.8.0\CMSIS\Core\Include" --prede
-fine="__UVISION_VERSION SETA 536" --predefine="_RTE_ SETA 1" --predefine="STM32
-F407xx SETA 1" --predefine="_RTE_ SETA 1" --list=startup_stm32f407xx.lst startu
-p_stm32f407xx.s
+salGimbal -ID:\keil_5.41\ARM\CMSIS\6.1.0\CMSIS\Core\Include --predefine="__UVIS
+ION_VERSION SETA 541" --predefine="STM32F407xx SETA 1" --predefine="_RTE_ SETA 
+1" --list=startup_stm32f407xx.lst startup_stm32f407xx.s
 
 
 

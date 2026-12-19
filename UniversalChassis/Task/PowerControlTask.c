@@ -39,7 +39,7 @@ void PowerControlTask(void const *argument)
         PowerControl.Cap->Tx.resv0 = 0;
         memset(PowerControl.Cap->Tx.resv1, 0, sizeof(PowerControl.Cap->Tx.resv1));
 
-        SuperCap_SendMessage();
+//        SuperCap_SendMessage();
 
         // 功率模型参数更新
 

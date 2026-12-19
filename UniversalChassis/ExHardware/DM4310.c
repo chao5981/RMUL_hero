@@ -110,6 +110,7 @@ void DM4310_MitOutput(DM4310_t *motor)
     if (!DM4310_Special->isEnable)
     {
         DM4310_Enable(motor);
+			
     }
 
     float p_des = motor->MIT_Data.TargetPos;
@@ -140,7 +141,9 @@ void DM4310_MitOutput(DM4310_t *motor)
     Data[7] = (uint8_t)tor_int;
 
     uint32_t TxFifoUsed;
-    HAL_CAN_AddTxMessage(&hcan2, &TxMessage, Data, &TxFifoUsed);
+    HAL_StatusTypeDef Can2_State=HAL_CAN_AddTxMessage(&hcan2, &TxMessage, Data, &TxFifoUsed);
+		if(Can2_State==HAL_OK)
+			DebugData.Value[1]++;
 }
 
 void DM4310_Enable(DM4310_t *motor)
@@ -154,7 +157,9 @@ void DM4310_Enable(DM4310_t *motor)
     TxMessage.DLC = 8;
 
     uint32_t TxFifoUsed;
-    HAL_CAN_AddTxMessage(&hcan2, &TxMessage, Data, &TxFifoUsed);
+    HAL_StatusTypeDef Can2_State= HAL_CAN_AddTxMessage(&hcan2, &TxMessage, Data, &TxFifoUsed);
+		if(Can2_State == HAL_OK)
+			DebugData.Value[0]++;
 
     DM4310_Special->isEnable = SET;
 }
