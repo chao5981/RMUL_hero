@@ -856,10 +856,9 @@ arty/FreeRTOS/Source/CMSIS_RTOS -I../Middlewares/Third_Party/FreeRTOS/Source/po
 rtable/RVDS/ARM_CM4F -I../Middlewares/ST/STM32_USB_Device_Library/Core/Inc -I..
 /Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc -I../Drivers/CMSIS/Devic
 e/ST/STM32F4xx/Include -I../Drivers/CMSIS/Include -I../Middlewares/ST/ARM/DSP/I
-nc -I.\RTE\_UniversalChassis -I"D:\keil 5.36\Arm\Packs\ARM\CMSIS\5.8.0\CMSIS\Co
-re\Include" --predefine="__UVISION_VERSION SETA 536" --predefine="_RTE_ SETA 1"
- --predefine="STM32F407xx SETA 1" --predefine="_RTE_ SETA 1" --list=startup_stm
-32f407xx.lst startup_stm32f407xx.s
+nc -I.\RTE\_UniversalChassis -ID:\keil_5.41\ARM\CMSIS\6.1.0\CMSIS\Core\Include 
+--predefine="__UVISION_VERSION SETA 541" --predefine="STM32F407xx SETA 1" --pre
+define="_RTE_ SETA 1" --list=startup_stm32f407xx.lst startup_stm32f407xx.s
 
 
 

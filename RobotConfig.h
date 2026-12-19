@@ -135,7 +135,8 @@ enum RobotNumber
 // 状态B调试宏：
 // 0 = 正常：状态B由小电脑键鼠控制，小电脑 yaw/pitch 指令经 CAN 发给底盘
 // 1 = 调试：状态B不使用小电脑的 yaw/pitch 控制，改由人 + 遥控器控制
-#define DEBUG_STATE_B_MANUAL_CTRL 0
+// 当前已开启调试模式（=1）
+#define DEBUG_STATE_B_MANUAL_CTRL 1
 
 // 继电器（底盘板 GPIO，TODO：按实际接线修改端口和引脚）
 #define RELAY_GPIO_Port  GPIOB
@@ -159,8 +160,10 @@ enum RobotNumber
 #define DM4310_MIT_KD             0.0f
 #define DM4310_MIT_MAX_TORQUE     3.0f // N·m，初始保守限幅，实机确认后调整
 
-// 手动 pitch 摇杆相对进入状态时角度的可调范围（度）
-#define BIG_PITCH_MANUAL_RANGE_DEG   30.0f
+// 手动 pitch 摇杆参数
+// 大 pitch 为增量式：摇杆偏转越大幅度越大，目标角按此速度积分，松手后停在当前位置
+#define BIG_PITCH_MANUAL_SPEED_DEG   120.0f // deg/s（满杆），可按手感调整
+// 小 pitch（状态 B 调试宏开启时）仍为位置映射：相对进入状态时角度中心的 ±范围（度）
 #define SMALL_PITCH_MANUAL_RANGE_DEG 10.0f
 
 // 反馈有效超时

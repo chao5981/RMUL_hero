@@ -236,11 +236,6 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
 
     __HAL_LINKDMA(uartHandle,hdmarx,hdma_usart3_rx);
 
-    /* USART3 interrupt Init */
-    HAL_NVIC_SetPriority(USART3_IRQn, 5, 0);
-    HAL_NVIC_EnableIRQ(USART3_IRQn);
-    HAL_NVIC_SetPriority(DMA1_Stream1_IRQn, 5, 0);
-    HAL_NVIC_EnableIRQ(DMA1_Stream1_IRQn);
   /* USER CODE BEGIN USART3_MspInit 1 */
 
   /* USER CODE END USART3_MspInit 1 */
@@ -381,7 +376,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
   if (huart->Instance == USART3)
   {
     RC_DBUS_RxCallback();
-    HAL_UART_Receive_DMA(&huart3, DbusBuf, 18);
+//    HAL_UART_Receive_DMA(&huart3, DbusBuf, 18);
   }
 }
 /* USER CODE END 1 */

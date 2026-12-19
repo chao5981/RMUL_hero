@@ -79,7 +79,7 @@ static void Controller_UpdateManualGimbal(void)
             (CONTROLLER_TASK_UPDATE_TICK / 1000.f);
     }
 
-    /* 左摇杆纵向：按状态映射到大 pitch（A）或小 pitch（B 调试宏开启） */
+    /* 左摇杆纵向：按状态映射到大 pitch（A，增量式）或小 pitch（B 调试宏开启，位置映射） */
     if (Controller.ViewReady)
     {
         int stick = RC_DBUS.Pad.CH3 - 1024;
@@ -89,12 +89,14 @@ static void Controller_UpdateManualGimbal(void)
 
         if (Controller.RobotState == ROBOT_STATE_A)
         {
-            float target = Controller.View.BigPitchCenter +
-                           ratio * BIG_PITCH_MANUAL_RANGE_DEG;
-            target = ConstrainF(target,
-                                Controller.View.BigPitchCenter + BIG_PITCH_MANUAL_RANGE_DEG,
-                                Controller.View.BigPitchCenter - BIG_PITCH_MANUAL_RANGE_DEG);
-            Controller.View.BigPitch = target;
+            /* 大 pitch 改为增量式（像 yaw 一样）：摇杆偏转量按速度积分到目标角；
+               摇杆回中后不再改变目标，大 pitch 保持在松开时的位置，不会自动回正。 */
+            if (stick != 0)
+            {
+                Controller.View.BigPitch +=
+                    ratio * BIG_PITCH_MANUAL_SPEED_DEG *
+                    (CONTROLLER_TASK_UPDATE_TICK / 1000.f);
+            }
         }
 #if DEBUG_STATE_B_MANUAL_CTRL
         else if (Controller.RobotState == ROBOT_STATE_B)

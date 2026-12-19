@@ -59,7 +59,7 @@ void DaemonTask(void const *argument)
         /* 新构型：接收机直连底盘板。DT7 掉线超过 1 秒则重启（与原逻辑一致）。
            不再检查旧云台板是否在线（状态 A 时发射机构板不在/不上电），
            也不再用图传/电脑模式跳过掉线检查。 */
-        if (NowTick - RC_DBUS.LastOnlineTick > 1000)
+        if (NowTick - RC_DBUS.LastOnlineTick > 2000)
             HAL_NVIC_SystemReset();
     }
 }

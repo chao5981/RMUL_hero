@@ -166,9 +166,10 @@
   S1（左上角三档开关，`1=上 2=下 3=中`）仍可用于原来的摩擦轮开关（长按上）和开火（下），
   在状态 B 调试宏开启时由遥控器控制摩擦轮/开火。
 - **接收机**：C 板 DBUS 接口为 USART3（PC10/PC11），DBUS 参数：100000、8E1、1 停止位。
-- **Pitch 摇杆**（原 pitch 通道）按状态分流：
-  - 状态 A → 控制大 pitch；
-  - 状态 B（调试宏开启时）→ 控制小 pitch。
+- **Pitch 摇杆**（左摇杆纵向 CH3）按状态分流：
+  - 状态 A → 控制大 pitch，**增量式**：摇杆偏转按 `BIG_PITCH_MANUAL_SPEED_DEG`（满杆默认 120 deg/s）
+    积分目标角，摇杆回中后目标保持、不再回正（与 yaw 相同的操作手感）；
+  - 状态 B（调试宏开启时）→ 控制小 pitch，仍为位置映射（中心 ±`SMALL_PITCH_MANUAL_RANGE_DEG`，松手回中）。
 - 状态 B 正常（调试宏关闭）时，人的键鼠操作全部来自**小电脑键鼠**（NUC 转发的 PC HID）：
   - 摩擦轮开启、拨弹盘开火等由电脑那边的键鼠触发，下位机沿用原链路，不需要额外改动。
 - 状态 A→B 必须经过 S2 中位（全车失能）再拨到下位，天然有缓冲时间；
@@ -185,7 +186,7 @@
 - 反馈：yaw、大 pitch、小 pitch 均用**电机编码器**；
 - **禁止拨弹**；
 - 状态 A 完全不需要 NUC（发射机构板不在，NUC 链路不存在）；
-- 遥控器控制 yaw（左摇杆横向 CH2）和大 pitch（左摇杆纵向 CH3）；右摇杆（CH0/CH1）控制底盘左右/前后平移。
+- 遥控器控制 yaw（左摇杆横向 CH2）和大 pitch（左摇杆纵向 CH3，增量式：偏转积分、松手保持）；右摇杆（CH0/CH1）控制底盘左右/前后平移。
 - **禁止小陀螺**（状态 A 本来就没有跟随/自转，状态 B 也不再允许 Ctrl 自转）。
 
 **状态 B：已装发射机构**
@@ -282,6 +283,7 @@
 
 - 宏名建议：`DEBUG_STATE_B_MANUAL_CTRL`（放在 `RobotConfig.h`），0=正常（状态 B 用小电脑键鼠 + NUC 控 yaw/小 pitch），
   1=调试（状态 B 忽略 NUC 的 yaw/pitch，改由人 + 遥控器控 yaw/小 pitch）。
+  **当前已设为 1（调试模式开启）**。
 - 状态 B 下宏关闭时“控制源自动切到小电脑键鼠”，无需再按切换键。
 
 ### 3.7 明确暂缓/不做
@@ -450,12 +452,12 @@
 | DM4310 控制模式 | 旧驱动是原始值 MIT，参考仓库是浮点 MIT；本次用参考仓库浮点 MIT | 已移植到底盘板 DM4310.c/h，MIT 内 kp/kd 置 0，外部 PID 下发力矩前馈 |
 | 底盘接收机串口 | C 板 DBUS 接口为 USART3（PC10/PC11）；原工程 gpio.c 已配 AF，但 usart.c 未初始化 | 已新增 USART3 初始化（100000 8E1 1 停止位）+ DMA1_Stream1 接收 |
 | 大 pitch 固定角度 | 用户手动调到固定角度，无需配置 | 无（状态A遥控摇杆手动调，切B后保持） |
-| 状态 B 调试宏名称 | 计划 `DEBUG_STATE_B_MANUAL_CTRL` | 已在 RobotConfig.h 定义，默认 0 |
+| 状态 B 调试宏名称 | 计划 `DEBUG_STATE_B_MANUAL_CTRL` | 已在 RobotConfig.h 定义，**当前为 1（已开启调试模式）**，改 0 并重新编译两块板即回正常模式 |
 | 状态 B 调试宏开启时的摩擦轮/开火来源 | 目前理解：调试模式下由底盘板转发 DT7 原始 DBUS 给发射机构板，S1 上长按切摩擦轮、S1 下按住开火；调试宏关闭时用小电脑键鼠 | 已按此实现 |
 | PID 参数 | yaw/大小 pitch 位置环、速度环增益 | yaw 一套；**大/小 pitch 各自独立一套**（`BIG_PITCH_*`、`SMALL_PITCH_*`，见 RobotConfig.h），需分别实机整定 |
 | 失能位（S2 中）大 pitch 是否保持 | **用户已确认：不保持**（DM4310 发 Disable）。改后进入失能瞬间锁存大 pitch 编码器角，状态 B 保持到该“失能位置” | 已实现（`Controller.ViewBigPitchDisableHold`） |
 | pitch 摇杆通道 | 用户已确认：左摇杆横/纵 = yaw/pitch（CH2/CH3）；右摇杆 = 底盘平移（CH0/CH1） | 与代码一致 |
-| pitch 摇杆映射 | 目前沿用旧的“摇杆位置对应目标角度、松手回中”映射（相对进入状态时角度中心 ±范围） | 用户已确认理解无偏差，暂不改手感；若要“点动改变并保持”可改成速度积分 |
+| pitch 摇杆映射 | 大 pitch 已改为增量式（摇杆偏转按速度积分、松手保持不回正）；小 pitch（状态 B 调试）仍为位置映射、松手回中 | 大 pitch 增量速度宏 `BIG_PITCH_MANUAL_SPEED_DEG`（默认 120 deg/s 满杆）；小 pitch 范围 `SMALL_PITCH_MANUAL_RANGE_DEG`（10°） |
 
 ---
 
@@ -474,7 +476,16 @@
 
 ## 8. 进度与变更记录
 
-- 2026-XX-XX（本轮 · 大/小 pitch PID 参数分离）
+- 2026-XX-XX（本轮 · 大 pitch 增量式 + 开启调试宏）
+  - 大 pitch 手动控制（状态 A）：由“位置映射、松手回中”改为**增量式**（与 yaw 一致）——
+    `Controller_UpdateManualGimbal()` 里按摇杆偏转量 × `BIG_PITCH_MANUAL_SPEED_DEG`（满杆 120 deg/s）
+    × 10ms 积分到 `Controller.View.BigPitch`；摇杆回中后目标不再变化，大 pitch 停在松开时的位置。
+    原 `BIG_PITCH_MANUAL_RANGE_DEG` 宏已删除（小 pitch 的 `SMALL_PITCH_MANUAL_RANGE_DEG` 保留）。
+  - `RobotConfig.h`：`DEBUG_STATE_B_MANUAL_CTRL` 由 0 改为 **1**（开启状态 B 调试模式：
+    底盘转发的 DT7 原始 DBUS 用于遥控器控 yaw/小 pitch，发射机构板用 S1 控摩擦轮/开火；
+    需要重新编译两块板生效；CAN2 会增加 0x070~0x072 约 2.8~3.2% 负载）。
+
+- 2026-XX-XX（上一轮 · 大/小 pitch PID 参数分离）
   - `RobotConfig.h`：原来的共用 `PITCH_POS_* / PITCH_SPEED_*` 删除，拆成
     `BIG_PITCH_POS_* / BIG_PITCH_SPEED_*` 与 `SMALL_PITCH_POS_* / SMALL_PITCH_SPEED_*` 两套独立宏
     （位置环 kP 沿用当前调试中的 0；速度环 kP 大 pitch 0.02、小 pitch 0.015，需分别整定）。
